@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: vendors
+    // Document ID: {vendorId} (Matches Auth UID)
+    // Fields:
+    //   - businessName: string (required, 1-100 chars)
+    //   - city: string (required, 1-100 chars)
+    //   - whatsappNumber: string (required, 5-20 chars)
+    //   - email: string (required, email format)
+    //   - uid: string (required, matches document ID)
+    //   - createdAt: timestamp (required)
+    //   - description: string (optional, 0-2000 chars)
+    //   - experience: number (optional, 0-100)
+    //   - teamSize: number (optional, 0-1000)
+    //   - locations: list (optional, strings)
+    //   - categories: list (optional, strings)
+    //   - eventTypes: list (optional, strings)
+    //   - media: list (optional, maps)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidVendor(data) {
+      let requiredFields = ['businessName', 'city', 'whatsappNumber', 'email', 'uid', 'createdAt'];
+      let optionalFields = ['description', 'experience', 'teamSize', 'locations', 'categories', 'eventTypes', 'media', 'updatedAt', 'coverImage', 'website', 'instagram', 'youtube'];
+      let allFields = requiredFields.concat(optionalFields);
+      
+      return data.keys().hasAll(requiredFields) &&
+             data.keys().hasOnly(allFields) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 100 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() >= 5 && data.whatsappNumber.size() <= 20 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.createdAt is timestamp &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+             (!('experience' in data) || (data.experience is number && data.experience >= 0 && data.experience <= 100)) &&
+             (!('teamSize' in data) || (data.teamSize is number && data.teamSize >= 0 && data.teamSize <= 1000)) &&
+             (!('locations' in data) || (data.locations is list)) &&
+             (!('categories' in data) || (data.categories is list)) &&
+             (!('eventTypes' in data) || (data.eventTypes is list)) &&
+             (!('media' in data) || (data.media is list)) &&
+             (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 1500000)) &&
+             (!('website' in data) || (data.website is string && data.website.size() <= 255)) &&
+             (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 255)) &&
+             (!('youtube' in data) || (data.youtube is string && data.youtube.size() <= 255));
+    }
+
+    function isValidQuoteRequest(data) {
+      let requiredFields = ['vendorId', 'vendorName', 'vendorEmail', 'clientName', 'clientEmail', 'clientPhone', 'message', 'status', 'createdAt'];
+      return data.keys().hasAll(requiredFields) &&
+             data.vendorId is string &&
+             data.vendorName is string &&
+             data.vendorEmail is string && isValidEmail(data.vendorEmail) &&
+             data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100 &&
+             data.clientEmail is string && isValidEmail(data.clientEmail) &&
+             data.clientPhone is string && data.clientPhone.size() >= 5 && data.clientPhone.size() <= 20 &&
+             data.message is string && data.message.size() <= 2000 &&
+             data.status in ['pending', 'contacted', 'closed'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email == "creddykanth@gmail.com";
+    }
+
+    function isValidVendorUpdate(data, existingData) {
+      let requiredFields = ['businessName', 'city', 'whatsappNumber', 'email', 'uid', 'createdAt'];
+      let optionalFields = ['description', 'experience', 'teamSize', 'locations', 'categories', 'eventTypes', 'media', 'updatedAt', 'coverImage', 'website', 'instagram', 'youtube'];
+      let allFields = requiredFields.concat(optionalFields);
+      
+      return data.keys().hasAll(requiredFields) &&
+             data.keys().hasOnly(allFields) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 100 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() >= 5 && data.whatsappNumber.size() <= 20 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.uid is string && data.uid == existingData.uid &&
+             data.createdAt is timestamp && data.createdAt == existingData.createdAt &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+             (!('experience' in data) || (data.experience is number && data.experience >= 0 && data.experience <= 100)) &&
+             (!('teamSize' in data) || (data.teamSize is number && data.teamSize >= 0 && data.teamSize <= 1000)) &&
+             (!('locations' in data) || (data.locations is list)) &&
+             (!('categories' in data) || (data.categories is list)) &&
+             (!('eventTypes' in data) || (data.eventTypes is list)) &&
+             (!('media' in data) || (data.media is list)) &&
+             (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 1500000)) &&
+             (!('website' in data) || (data.website is string && data.website.size() <= 255)) &&
+             (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 255)) &&
+             (!('youtube' in data) || (data.youtube is string && data.youtube.size() <= 255));
+    }
+
+    match /vendors/{vendorId} {
+      allow read: if true; // Publicly readable for the landing page spotlight
+      allow create: if isOwner(vendorId) && isValidVendor(request.resource.data);
+      allow update: if (isOwner(vendorId) && isValidVendorUpdate(request.resource.data, resource.data)) || isAdmin();
+      allow delete: if isAdmin(); // Only admins can delete vendors
+    }
+
+    match /quoteRequests/{requestId} {
+      allow create: if isValidQuoteRequest(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

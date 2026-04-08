@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "Vendor": {
+      "title": "Vendor",
+      "description": "A vendor profile on the platform.",
+      "type": "object",
+      "properties": {
+        "businessName": {
+          "type": "string",
+          "description": "The name of the business."
+        },
+        "city": {
+          "type": "string",
+          "description": "The city where the vendor is located."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "The vendor's WhatsApp contact number."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The vendor's email address."
+        },
+        "uid": {
+          "type": "string",
+          "description": "The unique ID of the vendor (Firebase Auth UID)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the vendor profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the vendor profile was last updated."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the business."
+        },
+        "experience": {
+          "type": "number",
+          "description": "Years of experience in the industry."
+        },
+        "teamSize": {
+          "type": "number",
+          "description": "Number of team members."
+        },
+        "locations": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of cities where the vendor operates."
+        },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Service categories (e.g., Wedding Planner, Catering)."
+        },
+        "eventTypes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Types of events handled (e.g., Weddings, Corporate)."
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["image", "video"] },
+              "url": { "type": "string" },
+              "thumbnail": { "type": "string" }
+            }
+          },
+          "description": "Gallery of images and videos."
+        }
+      },
+      "required": ["businessName", "city", "whatsappNumber", "email", "uid", "createdAt"]
+    },
+    "QuoteRequest": {
+      "title": "Quote Request",
+      "description": "A request for a quote from a potential client to a vendor.",
+      "type": "object",
+      "properties": {
+        "vendorId": { "type": "string", "description": "ID of the vendor being contacted." },
+        "vendorName": { "type": "string", "description": "Name of the vendor business." },
+        "vendorEmail": { "type": "string", "description": "Email of the vendor." },
+        "clientName": { "type": "string", "description": "Name of the client." },
+        "clientEmail": { "type": "string", "description": "Email of the client." },
+        "clientPhone": { "type": "string", "description": "Phone number of the client." },
+        "message": { "type": "string", "description": "The message or specific requirements." },
+        "status": { "type": "string", "enum": ["pending", "contacted", "closed"], "description": "Status of the request." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the request was made." }
+      },
+      "required": ["vendorId", "vendorName", "vendorEmail", "clientName", "clientEmail", "clientPhone", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/vendors/{vendorId}": {
+      "schema": "Vendor",
+      "description": "Collection of vendor profiles."
+    },
+    "/quoteRequests/{requestId}": {
+      "schema": "QuoteRequest",
+      "description": "Collection of quote requests from clients to vendors."
+    }
+  }
+}
